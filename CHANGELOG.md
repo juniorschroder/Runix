@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.2.0] - 2026-11-27
+
+### 🚀 Added
+- **Extensible Platform & Plugin Ecosystem (`.rplugin`)**:
+  - **Zero-Dependency Subprocess Python Runner**:
+    - Headless execution engine utilizing standard I/O (`stdin`/`stdout`) with high-speed JSON-RPC protocol markers (`@@RUNIX:`).
+    - Eliminates bulky embedded C# Python runtime bindings (Python.NET, IronPython), keeping RUNIX ultralight and cross-platform.
+    - Automatic multi-runtime discovery: seamlessly locates and resolves `python3`, `uv`, virtual environments (`.venv`), or active `conda` environments across macOS, Linux, and Windows.
+    - Full cancellation token support, graceful child process termination, and configurable execution timeouts.
+  - **Embedded Python Helper SDK (`runix_plugin.py`)**:
+    - Automatically injected into plugin execution environments without requiring `pip install`.
+    - Rich, developer-friendly Python API:
+      - `Runix.get_dataset()`: fetches active query results or selected table data as dictionaries or Pandas DataFrames.
+      - `Runix.get_parameters()`: retrieves dynamic arguments supplied via RUNIX UI parameter forms.
+      - `Runix.report_progress(percent, message)`: streams live real-time progress updates back to the desktop application.
+      - `Runix.return_image(path_or_bytes, format)`: sends Matplotlib, Seaborn, or PIL visualizations as Base64 image payloads for instant rendering.
+      - `Runix.return_file(path, label)`: generates and registers download artifacts (Excel, Parquet, CSV, Markdown, PDF).
+      - `Runix.return_html(html_str, title)`: renders interactive HTML tables and executive summaries in a dedicated viewer tab.
+  - **Portable Plugin Packaging & Security Engine**:
+    - Unified `.rplugin` archive format (ZIP compressed with `plugin.json` manifest specification).
+    - Built-in Zip Slip path traversal mitigation and SHA256 integrity verification.
+    - Local storage repository (`~/.runix/plugins/`) with manifest validation, dynamic enablement toggling, and non-destructive uninstallation.
+  - **Deep UI Extension Points**:
+    - **DataGrid Context Menu**: Right-click on query results or table viewer to trigger "Executar com Plugin...", passing active rows directly to target scripts.
+    - **Query Editor Toolbar Dropdown**: Quick access menu in SQL Editor to run data-transformation scripts on the current editor content.
+    - **Command Palette Integration (`Ctrl/Cmd+K`)**: Dedicated `!` / `!plugin` prefix filter to search and trigger installed plugins instantly via keyboard.
+    - **Dynamic Parameter Prompt**: Auto-generates clean modal dialogs with native inputs for plugins declaring required parameters in `plugin.json`.
+  - **Interactive Output Workspaces**:
+    - **Live Plugin Console Tab (`PluginConsoleTabControl`)**: High-performance streaming terminal output tab with real-time stdout/stderr, execution timers, progress indicators, and an immediate abort/stop button.
+    - **Rich Visual & HTML Tab (`PluginVisualTabControl`)**: Dedicated viewer for high-resolution graphics with interactive zoom (20% to 500%), reset zoom, one-click "Salvar Imagem..." export, and structured HTML report inspection.
+  - **Plugin Manager Modal (`PluginManagerDialog`)**:
+    - Visual marketplace / manager for inspecting installed extensions, metadata (version, author, target hooks, parameters), quick search filter, toggle switches, manual package import (`.rplugin`), and export.
+  - **Operating System File Association & Deep Links**:
+    - CLI argument handling (`--install-plugin <path>` or passing `.rplugin` file paths directly) allows installing plugins via OS double-click or file browser.
+  - **Canonical Production-Grade Plugins Suite**:
+    - `parquet-excel-exporter`: Exports tabular datasets directly to Apache Parquet and Excel (`.xlsx`) with optional LGPD anonymization.
+    - `slack-teams-webhook`: Sends alert notifications, row count summaries, and query excerpts to Slack and Microsoft Teams incoming webhooks.
+    - `faker-br-seeder`: Brazilian test data synthesizer generating valid CPF, CNPJ, full names, emails, and phone numbers.
+    - `analytics-charts`: Automated statistical data visualizer creating histograms, scatter plots, and correlation heatmaps.
+
+### 🧪 Testing
+- Expanded automated test suite from 532 to **552 passing unit and integration tests** (326 Core + 226 Infrastructure) with 100% pass rate.
+
+---
+
 ## [2.1.0] - 2026-11-25
 
 ### 🚀 Added
