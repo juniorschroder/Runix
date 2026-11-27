@@ -254,7 +254,7 @@
 
     <!-- About Dialog -->
     <sys:String x:Key="About.Button">ℹ Sobre</sys:String>
-    <sys:String x:Key="About.MenuItem">ℹ Sobre o RUNIX (v2.0.0)</sys:String>
+    <sys:String x:Key="About.MenuItem">ℹ Sobre o RUNIX (v2.2.0)</sys:String>
     <sys:String x:Key="About.Title">Sobre o RUNIX Database Studio</sys:String>
     <sys:String x:Key="About.Tagline">Estúdio Multiplataforma para Bancos de Dados Relacionais (macOS, Linux &amp; Windows)</sys:String>
     <sys:String x:Key="About.Description">Cliente desktop moderno e de alta performance para inspeção, consulta, administração e modelagem visual de bancos de dados PostgreSQL, SQLite, MySQL, MariaDB e SQL Server.</sys:String>
