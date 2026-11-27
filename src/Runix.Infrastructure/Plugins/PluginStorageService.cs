@@ -132,6 +132,64 @@ public class PluginStorageService : IPluginStorageService
         }
     }
 
+    public async Task<InstalledPlugin> CreatePluginAsync(PluginManifest manifest, string initialScriptContent, CancellationToken cancellationToken = default)
+    {
+        var validation = manifest.Validate();
+        if (!validation.IsValid)
+        {
+            throw new ArgumentException($"Manifesto de plugin inválido: {validation.ErrorMessage}");
+        }
+
+        var pluginDir = Path.Combine(_pluginsDirectory, manifest.Id);
+        if (Directory.Exists(pluginDir))
+        {
+            throw new InvalidOperationException($"Já existe um plugin com o identificador '{manifest.Id}'.");
+        }
+
+        Directory.CreateDirectory(pluginDir);
+
+        // 1. Salvar plugin.json formatado
+        var manifestJson = JsonSerializer.Serialize(manifest, JsonOptions);
+        await File.WriteAllTextAsync(Path.Combine(pluginDir, "plugin.json"), manifestJson, Encoding.UTF8, cancellationToken);
+
+        // 2. Salvar script de entrada principal (ex: main.py)
+        var entryPoint = string.IsNullOrWhiteSpace(manifest.EntryPoint) ? "main.py" : manifest.EntryPoint;
+        await File.WriteAllTextAsync(Path.Combine(pluginDir, entryPoint), initialScriptContent, Encoding.UTF8, cancellationToken);
+
+        // 3. Garantir cópia do SDK local runix_plugin.py para desenvolvimento e autocomplete
+        await PluginSdkProvider.EnsureSdkFileAsync(pluginDir, cancellationToken);
+
+        // 4. Salvar README.md com instruções de uso
+        var readmeContent = $"""
+        # {manifest.Name} (v{manifest.Version})
+
+        {manifest.Description}
+
+        - **ID:** `{manifest.Id}`
+        - **Autor:** {manifest.Author}
+        - **Script Principal:** `{entryPoint}`
+
+        ## Desenvolvimento
+        Este plugin é executado em Python quando chamado a partir do RUNIX.
+        O helper SDK `runix_plugin.py` está disponível no diretório para auto-complete e desenvolvimento local:
+
+        ```python
+        from runix_plugin import Runix
+        ```
+        """;
+        await File.WriteAllTextAsync(Path.Combine(pluginDir, "README.md"), readmeContent, Encoding.UTF8, cancellationToken);
+
+        // 5. Garantir estado ativo
+        await TogglePluginStatusAsync(manifest.Id, true, cancellationToken);
+
+        return new InstalledPlugin
+        {
+            Manifest = manifest,
+            DirectoryPath = pluginDir,
+            IsEnabled = true
+        };
+    }
+
     public async Task<string> ExportPluginPackageAsync(string pluginId, string destinationFilePath, CancellationToken cancellationToken = default)
     {
         var plugin = await GetPluginByIdAsync(pluginId, cancellationToken);

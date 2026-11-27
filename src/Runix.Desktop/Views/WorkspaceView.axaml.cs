@@ -1064,6 +1064,7 @@ public partial class WorkspaceView : UserControl
             new() { Id = "action:check-updates", Title = "Verificar Atualizações do RUNIX (Check for Updates)", Subtitle = "Consultar a última release oficial e instaladores no GitHub", Category = CommandPaletteCategory.Action, Icon = "⬆️", ShortcutHint = "Update", Payload = "check-updates" },
             new() { Id = "action:about", Title = $"Sobre o RUNIX Database Studio (v{AppConstants.AppVersion})", Subtitle = $"Ver informações da versão {AppConstants.AppVersion}, arquitetura e criador José Carlos Schröder Júnior", Category = CommandPaletteCategory.Action, Icon = "ℹ️", ShortcutHint = "About", Payload = "about" },
             new() { Id = "action:plugin-manager", Title = "Gerenciador de Plugins & Extensões (.rplugin)", Subtitle = "Instalar, exportar e gerenciar plugins Python", Category = CommandPaletteCategory.Action, Icon = "🧩", ShortcutHint = "Plugins", Payload = "plugin-manager" },
+            new() { Id = "action:create-plugin", Title = "Criar Novo Plugin Python (.rplugin)", Subtitle = "Assistente com templates de código, manifesto e SDK runix_plugin", Category = CommandPaletteCategory.Action, Icon = "✨", ShortcutHint = "NewPlugin", Payload = "create-plugin" },
             new() { Id = "action:disconnect", Title = "Desconectar da Sessão Atual", Subtitle = "Fechar conexão e voltar para a tela inicial", Category = CommandPaletteCategory.Action, Icon = "🔌", ShortcutHint = "Disconnect", Payload = "disconnect" }
         };
 
@@ -1150,6 +1151,9 @@ public partial class WorkspaceView : UserControl
                         break;
                     case "plugin-manager":
                         OpenPluginManagerDialog();
+                        break;
+                    case "create-plugin":
+                        OpenCreatePluginDialog();
                         break;
                     case "disconnect":
                         DisposeAllTabs();
@@ -1261,6 +1265,16 @@ public partial class WorkspaceView : UserControl
         if (topLevel != null)
         {
             var dlg = new Runix.Desktop.Views.Dialogs.PluginManagerDialog();
+            _ = dlg.ShowDialog(topLevel);
+        }
+    }
+
+    public void OpenCreatePluginDialog()
+    {
+        var topLevel = TopLevel.GetTopLevel(this) as Window;
+        if (topLevel != null)
+        {
+            var dlg = new Runix.Desktop.Views.Dialogs.CreatePluginDialog();
             _ = dlg.ShowDialog(topLevel);
         }
     }

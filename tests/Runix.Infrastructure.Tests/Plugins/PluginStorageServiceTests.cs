@@ -154,4 +154,47 @@ public class PluginStorageServiceTests
             if (Directory.Exists(tempBaseDir)) Directory.Delete(tempBaseDir, true);
         }
     }
+
+    [Fact]
+    public async Task CreatePluginAsync_ScaffoldsDirectoryManifestScriptSdkAndRegisters()
+    {
+        var tempBaseDir = Path.Combine(Path.GetTempPath(), "runix_create_test_" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            var storage = new PluginStorageService(tempBaseDir);
+            var manifest = new PluginManifest
+            {
+                Id = "custom-exporter",
+                Name = "Custom Exporter Plugin",
+                Version = "1.0.0",
+                Author = "Dev",
+                Description = "Custom description",
+                EntryPoint = "main.py",
+                Targets = ["datagrid", "query_editor"]
+            };
+
+            var script = "from runix_plugin import Runix\nRunix.log('created plugin running')";
+            var created = await storage.CreatePluginAsync(manifest, script);
+
+            Assert.NotNull(created);
+            Assert.Equal("custom-exporter", created.Manifest.Id);
+            Assert.True(created.IsEnabled);
+            Assert.True(Directory.Exists(created.DirectoryPath));
+            Assert.True(File.Exists(Path.Combine(created.DirectoryPath, "plugin.json")));
+            Assert.True(File.Exists(Path.Combine(created.DirectoryPath, "main.py")));
+            Assert.True(File.Exists(Path.Combine(created.DirectoryPath, "runix_plugin.py")));
+            Assert.True(File.Exists(Path.Combine(created.DirectoryPath, "README.md")));
+
+            // Verificar se aparece na lista de instalados
+            var all = await storage.GetInstalledPluginsAsync();
+            Assert.Single(all);
+            Assert.Equal("custom-exporter", all[0].Manifest.Id);
+            Assert.True(all[0].IsEnabled);
+        }
+        finally
+        {
+            if (Directory.Exists(tempBaseDir)) Directory.Delete(tempBaseDir, true);
+        }
+    }
 }

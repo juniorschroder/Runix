@@ -27,6 +27,7 @@ public partial class PluginManagerDialog : Window
         _storageService = storageService;
 
         BtnClose.Click += (_, _) => Close();
+        BtnCreatePlugin.Click += async (_, _) => await OnCreatePluginClickedAsync();
         BtnInstallDefault.Click += async (_, _) => await OnInstallDefaultsClickedAsync();
         BtnImportPackage.Click += async (_, _) => await OnImportPackageClickedAsync();
         TxtSearch.TextChanged += (_, _) => FilterPlugins();
@@ -129,6 +130,24 @@ public partial class PluginManagerDialog : Window
                 await _storageService.DeletePluginAsync(pluginId);
                 await LoadPluginsAsync();
             }
+            else if (content.Contains("Pasta"))
+            {
+                var plugin = _allPlugins.FirstOrDefault(p => string.Equals(p.Manifest.Id, pluginId, StringComparison.OrdinalIgnoreCase));
+                if (plugin != null && System.IO.Directory.Exists(plugin.DirectoryPath))
+                {
+                    CreatePluginDialog.OpenFolderInExplorer(plugin.DirectoryPath);
+                }
+            }
+        }
+    }
+
+    private async Task OnCreatePluginClickedAsync()
+    {
+        var createDlg = new CreatePluginDialog(_storageService);
+        var result = await createDlg.ShowDialog<bool>(this);
+        if (result)
+        {
+            await LoadPluginsAsync();
         }
     }
 }

@@ -16,6 +16,7 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                <Button x:Name="BtnCreatePlugin" Content="✨ Novo Plugin..." Classes="btn-success" Background="#059669" Foreground="#ffffff" FontWeight="SemiBold" Padding="12,6" FontSize="11"/>
                 <Button x:Name="BtnInstallDefault" Content="📦 Restaurar Padrões" Classes="btn-outline" Padding="10,6" FontSize="11"/>
                 <Button x:Name="BtnImportPackage" Content="📥 Importar (.rplugin)..." Classes="btn-primary" Padding="12,6" FontSize="11"/>
             </StackPanel>
@@ -44,8 +45,9 @@
                                     <TextBlock Text="{Binding Manifest.Author, StringFormat='Autor: {0}'}" FontSize="11" Foreground="#64748b"/>
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <ToggleSwitch IsChecked="{Binding IsEnabled}" OnContent="Ativo" OffContent="Inativo" Tag="{Binding Manifest.Id}"/>
+                                    <Button Content="📂 Pasta" Classes="btn-outline" Padding="8,4" FontSize="11" Tag="{Binding Manifest.Id}" ToolTip.Tip="Abrir diretório do plugin"/>
                                     <Button Content="📤 Exportar" Classes="btn-outline" Padding="8,4" FontSize="11" Tag="{Binding Manifest.Id}"/>
                                     <Button Content="🗑 Excluir" Background="#991b1b" Foreground="#fee2e2" Padding="8,4" FontSize="11" Tag="{Binding Manifest.Id}"/>
                                 </StackPanel>
