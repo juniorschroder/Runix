@@ -186,6 +186,7 @@ public partial class WorkspaceView : UserControl
         BtnOpenCompareTab.Click += (s, e) => OpenCompareTab();
         BtnOpenBackupTab.Click += (s, e) => OpenBackupRestoreTab();
         BtnOpenMigrationsTab.Click += (s, e) => OpenMigrationsTab();
+        BtnOpenPlugins.Click += (s, e) => OpenPluginManagerDialog();
         BtnRefreshSchema.Click += (s, e) => LoadSchema();
         BtnAbout.Click += (s, e) => AboutRequested?.Invoke();
         BtnDisconnect.Click += async (s, e) =>
@@ -217,6 +218,7 @@ public partial class WorkspaceView : UserControl
         MenuSnapshotCatalogHeader.Click += (s, e) => OpenSnapshotCatalogDialog();
         MenuOpenBackup.Click += (s, e) => OpenBackupRestoreTab();
         MenuOpenMigrations.Click += (s, e) => OpenMigrationsTab();
+        MenuOpenPlugins.Click += (s, e) => OpenPluginManagerDialog();
         MenuRefreshSchema.Click += (s, e) => LoadSchema();
         MenuLanguageToggle.Click += (s, e) =>
         {

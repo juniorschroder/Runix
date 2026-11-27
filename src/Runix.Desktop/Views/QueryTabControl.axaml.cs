@@ -1239,6 +1239,19 @@ public partial class QueryTabControl : UserControl, IDisposable
             }
         }
 
+        ContextMenuPluginsToolbar.Items.Add(new Separator());
+        var miManageToolbar = new MenuItem { Header = "⚙ Gerenciar Plugins (.rplugin)..." };
+        miManageToolbar.Click += async (_, _) =>
+        {
+            var topLevel = TopLevel.GetTopLevel(this) as Window;
+            if (topLevel != null)
+            {
+                var dlg = new Runix.Desktop.Views.Dialogs.PluginManagerDialog();
+                await dlg.ShowDialog(topLevel);
+            }
+        };
+        ContextMenuPluginsToolbar.Items.Add(miManageToolbar);
+
         ContextMenuPluginsToolbar.Open(BtnPluginsMenu);
     }
 
@@ -1269,6 +1282,19 @@ public partial class QueryTabControl : UserControl, IDisposable
                 MenuQueryExecuteWithPlugin.Items.Add(mi);
             }
         }
+
+        MenuQueryExecuteWithPlugin.Items.Add(new Separator());
+        var miManageGrid = new MenuItem { Header = "⚙ Gerenciar Plugins (.rplugin)..." };
+        miManageGrid.Click += async (_, _) =>
+        {
+            var topLevel = TopLevel.GetTopLevel(this) as Window;
+            if (topLevel != null)
+            {
+                var dlg = new Runix.Desktop.Views.Dialogs.PluginManagerDialog();
+                await dlg.ShowDialog(topLevel);
+            }
+        };
+        MenuQueryExecuteWithPlugin.Items.Add(miManageGrid);
     }
 
     public async Task ExecutePluginFromPaletteAsync(InstalledPlugin plugin)
