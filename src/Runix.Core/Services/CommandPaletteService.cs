@@ -159,6 +159,15 @@ public sealed class CommandPaletteService : ICommandPaletteService
             categoryFilter = item => item.Category == CommandPaletteCategory.Action;
             trimmed = trimmed[1..].Trim();
         }
+        else if (trimmed.StartsWith('!'))
+        {
+            categoryFilter = item => item.Category == CommandPaletteCategory.Plugin;
+            trimmed = trimmed[1..].Trim();
+            if (trimmed.StartsWith("plugin", StringComparison.OrdinalIgnoreCase))
+            {
+                trimmed = trimmed[6..].Trim();
+            }
+        }
         else if (trimmed.StartsWith('#'))
         {
             categoryFilter = item => item.Category is CommandPaletteCategory.Table or CommandPaletteCategory.View;

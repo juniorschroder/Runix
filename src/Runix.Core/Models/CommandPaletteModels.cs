@@ -9,7 +9,8 @@ public enum CommandPaletteCategory
     View,
     ProgrammableObject,
     SavedQuery,
-    Snippet
+    Snippet,
+    Plugin
 }
 
 public sealed class CommandPaletteItem
@@ -31,6 +32,7 @@ public sealed class CommandPaletteItem
         CommandPaletteCategory.ProgrammableObject => "DDL",
         CommandPaletteCategory.SavedQuery => "QUERY",
         CommandPaletteCategory.Snippet => "SNIPPET",
+        CommandPaletteCategory.Plugin => "PLUGIN",
         _ => "ITEM"
     };
 
@@ -42,6 +44,7 @@ public sealed class CommandPaletteItem
         CommandPaletteCategory.ProgrammableObject => "#3b2314",
         CommandPaletteCategory.SavedQuery => "#3b2f14",
         CommandPaletteCategory.Snippet => "#1f2937",
+        CommandPaletteCategory.Plugin => "#064e3b",
         _ => "#141d2b"
     };
 
@@ -53,6 +56,7 @@ public sealed class CommandPaletteItem
         CommandPaletteCategory.ProgrammableObject => "#fb923c",
         CommandPaletteCategory.SavedQuery => "#fbbf24",
         CommandPaletteCategory.Snippet => "#94a3b8",
+        CommandPaletteCategory.Plugin => "#34d399",
         _ => "#8b9cb3"
     };
 

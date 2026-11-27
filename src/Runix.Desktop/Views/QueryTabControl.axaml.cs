@@ -20,10 +20,16 @@ using Runix.Infrastructure.Data;
 using Runix.Infrastructure.Explain;
 using Runix.Infrastructure.Storage;
 
+using Runix.Core.Models.Plugins;
+using Runix.Infrastructure.Plugins;
+
 public partial class QueryTabControl : UserControl, IDisposable
 {
     private readonly IDatabaseService _databaseService;
     private readonly IAppStorageService _appStorage;
+    private readonly IPluginStorageService _pluginStorage = new PluginStorageService();
+    private readonly IPluginRunnerService _pluginRunner = new SubprocessPluginRunner(new PluginEnvironmentResolver());
+    public event Action<PluginExecutionResult>? PluginExecutionCompleted;
     private QueryResult? _lastResult;
     public event Action<QueryHistoryItem>? QueryExecuted;
     public event Action<SavedQuery>? QuerySaved;
@@ -128,6 +134,8 @@ public partial class QueryTabControl : UserControl, IDisposable
         BtnFormatSql.Click += (s, e) => FormatSqlInEditor();
         BtnManageSnippets.Click += (s, e) => OpenSnippetManagerDialog();
         BtnExportData.Click += (s, e) => OpenExportDialog();
+        BtnPluginsMenu.Click += async (s, e) => await PopulateAndOpenPluginsToolbarMenuAsync();
+        MenuQueryResultCell.Opened += async (s, e) => await PopulatePluginsGridContextMenuAsync();
 
         BtnTabResults.Click += (s, e) => SwitchBottomTab(0);
         BtnTabChart.Click += (s, e) => SwitchBottomTab(1);
@@ -1200,6 +1208,153 @@ public partial class QueryTabControl : UserControl, IDisposable
         if (TxtSqlEditor?.Document?.UndoStack != null)
         {
             TxtSqlEditor.Document.UndoStack.ClearAll();
+        }
+    }
+
+    private async Task PopulateAndOpenPluginsToolbarMenuAsync()
+    {
+        var installed = await _pluginStorage.GetInstalledPluginsAsync();
+        var activePlugins = installed.Where(p => p.IsEnabled && p.Manifest.SupportsTarget(PluginExtensionTarget.QueryEditor)).ToList();
+
+        ContextMenuPluginsToolbar.ItemsSource = null;
+        var items = new List<MenuItem>();
+
+        if (activePlugins.Count == 0)
+        {
+            items.Add(new MenuItem { Header = "(Nenhum plugin para Editor de Queries)", IsEnabled = false });
+        }
+        else
+        {
+            foreach (var plugin in activePlugins)
+            {
+                var mi = new MenuItem
+                {
+                    Header = plugin.Manifest.Name
+                };
+                if (!string.IsNullOrWhiteSpace(plugin.Manifest.Description))
+                {
+                    ToolTip.SetTip(mi, plugin.Manifest.Description);
+                }
+                mi.Click += async (_, _) => await ExecutePluginAsync(plugin);
+                items.Add(mi);
+            }
+        }
+
+        ContextMenuPluginsToolbar.ItemsSource = items;
+        ContextMenuPluginsToolbar.Open(BtnPluginsMenu);
+    }
+
+    private async Task PopulatePluginsGridContextMenuAsync()
+    {
+        var installed = await _pluginStorage.GetInstalledPluginsAsync();
+        var activePlugins = installed.Where(p => p.IsEnabled && p.Manifest.SupportsTarget(PluginExtensionTarget.DataGrid)).ToList();
+
+        MenuQueryExecuteWithPlugin.Items.Clear();
+
+        if (activePlugins.Count == 0)
+        {
+            MenuQueryExecuteWithPlugin.Items.Add(new MenuItem { Header = "(Nenhum plugin para DataGrid)", IsEnabled = false });
+        }
+        else
+        {
+            foreach (var plugin in activePlugins)
+            {
+                var mi = new MenuItem
+                {
+                    Header = plugin.Manifest.Name
+                };
+                if (!string.IsNullOrWhiteSpace(plugin.Manifest.Description))
+                {
+                    ToolTip.SetTip(mi, plugin.Manifest.Description);
+                }
+                mi.Click += async (_, _) => await ExecutePluginAsync(plugin);
+                MenuQueryExecuteWithPlugin.Items.Add(mi);
+            }
+        }
+    }
+
+    public async Task ExecutePluginFromPaletteAsync(InstalledPlugin plugin)
+    {
+        await ExecutePluginAsync(plugin);
+    }
+
+    private async Task ExecutePluginAsync(InstalledPlugin plugin)
+    {
+        Dictionary<string, object?> parameters = [];
+
+        if (plugin.Manifest.Parameters.Count > 0)
+        {
+            var topLevel = TopLevel.GetTopLevel(this) as Window;
+            if (topLevel != null)
+            {
+                var dialog = new PluginParametersDialog(plugin.Manifest);
+                var confirmed = await dialog.ShowDialog<bool>(topLevel);
+                if (!confirmed || !dialog.IsConfirmed) return;
+                parameters = dialog.ParameterValues;
+            }
+        }
+
+        // Extrair linhas e colunas
+        var activeRes = _currentActiveResult ?? _lastResult;
+        var columns = activeRes?.Columns.ToList() ?? [];
+        var rows = new List<List<object?>>();
+
+        if (activeRes != null)
+        {
+            // Se houver seleção no DataGrid, usar apenas as linhas selecionadas
+            var selectedRows = GridResults.SelectedItems?.Cast<Dictionary<string, object?>>().ToList();
+            if (selectedRows != null && selectedRows.Count > 0)
+            {
+                foreach (var sRow in selectedRows)
+                {
+                    rows.Add(columns.Select(c => sRow.TryGetValue(c, out var v) ? v : null).ToList());
+                }
+            }
+            else
+            {
+                foreach (var r in activeRes.Rows)
+                {
+                    rows.Add(r.Select(cell => (object?)cell).ToList());
+                }
+            }
+        }
+
+        var context = new PluginExecutionContext
+        {
+            PluginId = plugin.Manifest.Id,
+            PluginName = plugin.Manifest.Name,
+            ScriptPath = plugin.ScriptPath,
+            WorkingDirectory = plugin.DirectoryPath,
+            DatabaseEngine = _databaseService.Config.Type.ToString(),
+            DatabaseName = _databaseService.Config.Database,
+            OriginalQuery = TxtSqlEditor.Text,
+            Parameters = parameters,
+            Columns = columns,
+            Rows = rows
+        };
+
+        ProgressExecuting.IsVisible = true;
+        TxtExecutionStatus.Text = $"🧩 Executando plugin '{plugin.Manifest.Name}'...";
+
+        try
+        {
+            var result = await _pluginRunner.RunScriptAsync(context);
+            ProgressExecuting.IsVisible = false;
+
+            if (result.Success)
+            {
+                TxtExecutionStatus.Text = $"✔ Plugin '{plugin.Manifest.Name}' concluído com sucesso ({result.ExecutionTimeMs}ms).";
+                PluginExecutionCompleted?.Invoke(result);
+            }
+            else
+            {
+                TxtExecutionStatus.Text = $"❌ Erro no plugin: {result.ErrorMessage}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ProgressExecuting.IsVisible = false;
+            TxtExecutionStatus.Text = $"❌ Falha: {ex.Message}";
         }
     }
 }

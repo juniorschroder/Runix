@@ -66,6 +66,16 @@
                             Classes="btn-secondary" Padding="10,5" FontSize="11" Margin="0,2,6,2"
                             AutomationProperties.Name="{DynamicResource A11y.ExportResults}"/>
 
+                    <Button Name="BtnPluginsMenu" Content="🧩 Plugins ▾" 
+                            Classes="btn-secondary" Padding="10,5" FontSize="11" Margin="0,2,6,2"
+                            AutomationProperties.Name="Ações de Plugins e Scripts">
+                        <Button.ContextMenu>
+                            <ContextMenu Name="ContextMenuPluginsToolbar">
+                                <MenuItem Name="MenuItemNoPluginsToolbar" Header="(Nenhum plugin instalado)" IsEnabled="False"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+
                     <TextBlock Name="TxtExecutionStatus" Text="" 
                                VerticalAlignment="Center" Margin="8,2" Foreground="#8b9cb3" FontSize="11"
                                MaxWidth="320" TextTrimming="CharacterEllipsis"
@@ -179,6 +189,10 @@
                                 <ContextMenu Name="MenuQueryResultCell">
                                     <MenuItem Name="MenuQueryFilterByCellValue" Header="🔍 Filtrar por este Valor"/>
                                     <MenuItem Name="MenuQueryCopyCellValue" Header="📋 Copiar Valor da Célula"/>
+                                    <Separator/>
+                                    <MenuItem Name="MenuQueryExecuteWithPlugin" Header="🧩 Executar com Plugin">
+                                        <MenuItem Name="MenuItemNoPluginsGrid" Header="(Nenhum plugin para DataGrid)" IsEnabled="False"/>
+                                    </MenuItem>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                         </DataGrid>

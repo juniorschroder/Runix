@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Runix.Desktop.Views.Dialogs.PluginParametersDialog"
+        Title="Configurar Parâmetros do Plugin"
+        Width="500" Height="420"
+        WindowStartupLocation="CenterOwner"
+        CanResize="false"
+        Background="#0f172a">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+        <!-- Cabeçalho -->
+        <StackPanel Grid.Row="0" Spacing="6" Margin="0,0,0,16">
+            <TextBlock x:Name="TxtPluginName" Text="Nome do Plugin" FontSize="18" FontWeight="SemiBold" Foreground="#f8fafc"/>
+            <TextBlock x:Name="TxtPluginDesc" Text="Informe os parâmetros requeridos pelo plugin para prosseguir." FontSize="13" Foreground="#94a3b8" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Formulário Dinâmico de Parâmetros -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PnlParametersContainer" Spacing="16"/>
+        </ScrollViewer>
+
+        <!-- Rodapé com Botões -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
+            <Button x:Name="BtnCancel" Content="Cancelar" Width="90" Height="34"
+                    Background="Transparent" BorderBrush="#334155" BorderThickness="1"
+                    Foreground="#cbd5e1" HorizontalContentAlignment="Center"/>
+            <Button x:Name="BtnExecute" Content="Executar" Width="100" Height="34"
+                    Background="#2563eb" Foreground="#ffffff" FontWeight="Medium"
+                    HorizontalContentAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1078,6 +1078,33 @@ public partial class WorkspaceView : UserControl
             });
         }
 
+        // Adicionar plugins ativos na Command Palette
+        try
+        {
+            var pluginStorage = new Runix.Infrastructure.Plugins.PluginStorageService();
+            var pluginsTask = pluginStorage.GetInstalledPluginsAsync();
+            if (pluginsTask.IsCompletedSuccessfully)
+            {
+                foreach (var plugin in pluginsTask.Result.Where(p => p.IsEnabled && p.Manifest.SupportsTarget(Runix.Core.Models.Plugins.PluginExtensionTarget.CommandPalette)))
+                {
+                    actions.Add(new CommandPaletteItem
+                    {
+                        Id = $"plugin:{plugin.Manifest.Id}",
+                        Title = $"Executar: {plugin.Manifest.Name}",
+                        Subtitle = plugin.Manifest.Description ?? "Plugin do RUNIX",
+                        Category = CommandPaletteCategory.Plugin,
+                        Icon = "🧩",
+                        ShortcutHint = "!plugin",
+                        Payload = plugin
+                    });
+                }
+            }
+        }
+        catch
+        {
+            // Ignorar falhas na leitura de plugins durante catálogo
+        }
+
         _commandPaletteService.RebuildCatalog(
             actions,
             _allTables,
@@ -1123,6 +1150,15 @@ public partial class WorkspaceView : UserControl
                         await _databaseService.DisconnectAsync();
                         DisconnectRequested?.Invoke();
                         break;
+                }
+                break;
+
+            case CommandPaletteCategory.Plugin when item.Payload is Runix.Core.Models.Plugins.InstalledPlugin plugin:
+                // Se estiver com aba de query ativa, acionar execução pelo QueryTabControl
+                var activeQueryTab = GetActiveQueryTabControl();
+                if (activeQueryTab != null)
+                {
+                    _ = activeQueryTab.ExecutePluginFromPaletteAsync(plugin);
                 }
                 break;
 
