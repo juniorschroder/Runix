@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Runix.Core.Interfaces;
 using Runix.Core.Models.Plugins;
 using Runix.Infrastructure.Plugins;
@@ -34,18 +36,35 @@ public partial class CreatePluginDialog : Window
             {
                 TxtId.Text = GenerateSlug(TxtName.Text ?? string.Empty);
             }
+            UpdatePreview();
         };
 
         TxtId.PropertyChanged += (s, e) =>
         {
-            if (e.Property.Name == nameof(TextBox.Text) && TxtId.IsFocused)
+            if (e.Property.Name == nameof(TextBox.Text))
             {
-                _idManuallyEdited = true;
+                if (TxtId.IsFocused) _idManuallyEdited = true;
+                ValidateIdAvailability();
+                UpdatePreview();
             }
         };
 
-        BtnCancel.Click += (s, e) => Close(false);
-        BtnCreate.Click += async (s, e) => await OnCreateClickedAsync();
+        TxtAuthor.PropertyChanged += (s, e) => { if (e.Property.Name == nameof(TextBox.Text)) UpdatePreview(); };
+        TxtVersion.PropertyChanged += (s, e) => { if (e.Property.Name == nameof(TextBox.Text)) UpdatePreview(); };
+        TxtDescription.PropertyChanged += (s, e) => { if (e.Property.Name == nameof(TextBox.Text)) UpdatePreview(); };
+
+        CmbTemplate.SelectionChanged += (_, _) => UpdatePreview();
+        ChkTargetDataGrid.IsCheckedChanged += (_, _) => UpdatePreview();
+        ChkTargetQueryEditor.IsCheckedChanged += (_, _) => UpdatePreview();
+        ChkTargetCommandPalette.IsCheckedChanged += (_, _) => UpdatePreview();
+
+        RadPreviewScript.IsCheckedChanged += (_, _) => UpdatePreview();
+        RadPreviewManifest.IsCheckedChanged += (_, _) => UpdatePreview();
+
+        BtnCancel.Click += (_, _) => Close(false);
+        BtnCreate.Click += async (_, _) => await OnCreateClickedAsync();
+
+        UpdatePreview();
     }
 
     private static string GenerateSlug(string text)
@@ -57,9 +76,74 @@ public partial class CreatePluginDialog : Window
         return slug;
     }
 
+    private void ValidateIdAvailability()
+    {
+        var id = TxtId.Text?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            TxtIdStatus.Text = "obrigatório";
+            TxtIdStatus.Foreground = SolidColorBrush.Parse("#94a3b8");
+            return;
+        }
+
+        var targetPath = Path.Combine(_storageService.PluginsDirectory, id);
+        if (Directory.Exists(targetPath))
+        {
+            TxtIdStatus.Text = "⚠ ID já em uso";
+            TxtIdStatus.Foreground = SolidColorBrush.Parse("#f87171");
+        }
+        else
+        {
+            TxtIdStatus.Text = "✓ ID disponível";
+            TxtIdStatus.Foreground = SolidColorBrush.Parse("#34d399");
+        }
+    }
+
+    private void UpdatePreview()
+    {
+        if (TxtPreviewCode == null) return;
+
+        var manifest = BuildManifestFromForm();
+
+        if (RadPreviewManifest?.IsChecked == true)
+        {
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            TxtPreviewCode.Text = JsonSerializer.Serialize(manifest, options);
+        }
+        else
+        {
+            TxtPreviewCode.Text = GenerateInitialScript(manifest, CmbTemplate?.SelectedIndex ?? 0);
+        }
+    }
+
+    private PluginManifest BuildManifestFromForm()
+    {
+        var id = string.IsNullOrWhiteSpace(TxtId?.Text) ? "meu-plugin" : TxtId.Text.Trim().ToLowerInvariant();
+        var name = string.IsNullOrWhiteSpace(TxtName?.Text) ? "Meu Plugin" : TxtName.Text.Trim();
+        var author = string.IsNullOrWhiteSpace(TxtAuthor?.Text) ? "Desenvolvedor" : TxtAuthor.Text.Trim();
+        var version = string.IsNullOrWhiteSpace(TxtVersion?.Text) ? "1.0.0" : TxtVersion.Text.Trim();
+        var description = TxtDescription?.Text?.Trim() ?? string.Empty;
+
+        var targets = new List<string>();
+        if (ChkTargetDataGrid?.IsChecked == true) targets.Add("datagrid");
+        if (ChkTargetQueryEditor?.IsChecked == true) targets.Add("query_editor");
+        if (ChkTargetCommandPalette?.IsChecked == true) targets.Add("command_palette");
+
+        return new PluginManifest
+        {
+            Id = id,
+            Name = name,
+            Version = version,
+            Author = author,
+            Description = description,
+            EntryPoint = "main.py",
+            Targets = targets
+        };
+    }
+
     private async Task OnCreateClickedAsync()
     {
-        TxtError.IsVisible = false;
+        PnlError.IsVisible = false;
         TxtError.Text = string.Empty;
 
         var name = TxtName.Text?.Trim();
@@ -143,7 +227,7 @@ public partial class CreatePluginDialog : Window
     private void ShowError(string message)
     {
         TxtError.Text = $"⚠ {message}";
-        TxtError.IsVisible = true;
+        PnlError.IsVisible = true;
     }
 
     private static string GenerateInitialScript(PluginManifest manifest, int templateIndex)
