@@ -1216,12 +1216,11 @@ public partial class QueryTabControl : UserControl, IDisposable
         var installed = await _pluginStorage.GetInstalledPluginsAsync();
         var activePlugins = installed.Where(p => p.IsEnabled && p.Manifest.SupportsTarget(PluginExtensionTarget.QueryEditor)).ToList();
 
-        ContextMenuPluginsToolbar.ItemsSource = null;
-        var items = new List<MenuItem>();
+        ContextMenuPluginsToolbar.Items.Clear();
 
         if (activePlugins.Count == 0)
         {
-            items.Add(new MenuItem { Header = "(Nenhum plugin para Editor de Queries)", IsEnabled = false });
+            ContextMenuPluginsToolbar.Items.Add(new MenuItem { Header = "(Nenhum plugin para Editor de Queries)", IsEnabled = false });
         }
         else
         {
@@ -1236,11 +1235,10 @@ public partial class QueryTabControl : UserControl, IDisposable
                     ToolTip.SetTip(mi, plugin.Manifest.Description);
                 }
                 mi.Click += async (_, _) => await ExecutePluginAsync(plugin);
-                items.Add(mi);
+                ContextMenuPluginsToolbar.Items.Add(mi);
             }
         }
 
-        ContextMenuPluginsToolbar.ItemsSource = items;
         ContextMenuPluginsToolbar.Open(BtnPluginsMenu);
     }
 
