@@ -33,9 +33,18 @@ class Program
         bool isErdSearch = false;
         bool isErdExportDemo = false;
         bool isMockDataDemo = false;
+        string? pluginPackageToInstall = null;
 
         for (int i = 0; i < args.Length; i++)
         {
+            if (args[i].EndsWith(".rplugin", StringComparison.OrdinalIgnoreCase) && File.Exists(args[i]))
+            {
+                pluginPackageToInstall = args[i];
+            }
+            if (args[i] == "--install-plugin" && i + 1 < args.Length)
+            {
+                pluginPackageToInstall = args[i + 1];
+            }
             if (args[i] == "--screenshot" && i + 1 < args.Length)
             {
                 screenshotPath = args[i + 1];
@@ -136,6 +145,20 @@ class Program
             {
                 isMockDataDemo = true;
                 isDemo = true;
+            }
+        }
+
+        if (!string.IsNullOrEmpty(pluginPackageToInstall))
+        {
+            try
+            {
+                var storage = new Runix.Infrastructure.Plugins.PluginStorageService();
+                var installed = storage.ImportPluginPackageAsync(pluginPackageToInstall, overwrite: true).GetAwaiter().GetResult();
+                Console.WriteLine($"[RUNIX Plugin] Pacote instalado com sucesso: {installed.Manifest.Name} ({installed.Manifest.Id}) v{installed.Manifest.Version}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[RUNIX Plugin Error] Falha ao instalar pacote: {ex.Message}");
             }
         }
 

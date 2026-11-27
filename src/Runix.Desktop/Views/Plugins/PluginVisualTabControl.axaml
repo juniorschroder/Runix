@@ -30,14 +30,9 @@
         <Grid Grid.Row="1">
             <!-- Modo 1: Imagem Renderizada (Base64) -->
             <ScrollViewer x:Name="ScrollImageViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="20">
-                <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <LayoutTransformControl.LayoutTransform>
-                        <ScaleTransform x:Name="TransformImageScale" ScaleX="1.0" ScaleY="1.0"/>
-                    </LayoutTransformControl.LayoutTransform>
-                    <Border BorderBrush="#1e293b" BorderThickness="1" CornerRadius="6" BoxShadow="0 4 20 #000000">
-                        <Image x:Name="ImgOutput" Stretch="None"/>
-                    </Border>
-                </LayoutTransformControl>
+                <Border BorderBrush="#1e293b" BorderThickness="1" CornerRadius="6" BoxShadow="0 4 20 #000000" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image x:Name="ImgOutput" Stretch="None"/>
+                </Border>
             </ScrollViewer>
 
             <!-- Modo 2: Relatório Estruturado / HTML -->

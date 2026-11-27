@@ -11,6 +11,8 @@ namespace Runix.Desktop.Views.Plugins;
 public partial class PluginVisualTabControl : UserControl
 {
     private double _zoomScale = 1.0;
+    private double _naturalWidth = 0;
+    private double _naturalHeight = 0;
     private byte[]? _rawImageBytes;
     private string _imageExtension = ".png";
 
@@ -45,6 +47,8 @@ public partial class PluginVisualTabControl : UserControl
             _rawImageBytes = Convert.FromBase64String(base64Data);
             using var stream = new MemoryStream(_rawImageBytes);
             var bitmap = new Bitmap(stream);
+            _naturalWidth = bitmap.Size.Width;
+            _naturalHeight = bitmap.Size.Height;
             ImgOutput.Source = bitmap;
 
             _imageExtension = (mimeType?.ToLowerInvariant()) switch
@@ -76,17 +80,23 @@ public partial class PluginVisualTabControl : UserControl
     private void AdjustZoom(double delta)
     {
         _zoomScale = Math.Clamp(_zoomScale + delta, 0.2, 5.0);
-        TransformImageScale.ScaleX = _zoomScale;
-        TransformImageScale.ScaleY = _zoomScale;
-        TxtZoomLevel.Text = $"{Math.Round(_zoomScale * 100)}%";
+        ApplyZoom();
     }
 
     private void ResetZoom()
     {
         _zoomScale = 1.0;
-        TransformImageScale.ScaleX = 1.0;
-        TransformImageScale.ScaleY = 1.0;
-        TxtZoomLevel.Text = "100%";
+        ApplyZoom();
+    }
+
+    private void ApplyZoom()
+    {
+        if (_naturalWidth > 0 && _naturalHeight > 0)
+        {
+            ImgOutput.Width = _naturalWidth * _zoomScale;
+            ImgOutput.Height = _naturalHeight * _zoomScale;
+        }
+        TxtZoomLevel.Text = $"{Math.Round(_zoomScale * 100)}%";
     }
 
     private async Task SaveImageToFileAsync()
