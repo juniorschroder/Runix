@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Runix.Desktop.Views.Plugins.PluginVisualTabControl"
+             Background="#090d14">
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- Toolbar Superior -->
+        <Border Grid.Row="0" Background="#0f172a" BorderBrush="#1e293b" BorderThickness="0,0,0,1" Padding="12,8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="📊 Saída Visual do Plugin:" FontWeight="Bold" FontSize="13" Foreground="#38bdf8"/>
+                    <TextBlock x:Name="TxtVisualTitle" Text="Visualização Gráfica" FontSize="13" Foreground="#f8fafc"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <!-- Controles de Zoom para Imagens -->
+                    <StackPanel x:Name="PnlImageControls" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button x:Name="BtnZoomOut" Content="➖ Zoom -" Classes="btn-outline" Padding="8,4" FontSize="11"/>
+                        <TextBlock x:Name="TxtZoomLevel" Text="100%" VerticalAlignment="Center" FontSize="11" Foreground="#94a3b8" Margin="4,0"/>
+                        <Button x:Name="BtnZoomIn" Content="➕ Zoom +" Classes="btn-outline" Padding="8,4" FontSize="11"/>
+                        <Button x:Name="BtnResetZoom" Content="100%" Classes="btn-outline" Padding="8,4" FontSize="11"/>
+                        <Border Width="1" Height="16" Background="#334155" Margin="4,0"/>
+                        <Button x:Name="BtnSaveImage" Content="💾 Salvar Imagem..." Classes="btn-secondary" Padding="10,4" FontSize="11"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Área de Renderização -->
+        <Grid Grid.Row="1">
+            <!-- Modo 1: Imagem Renderizada (Base64) -->
+            <ScrollViewer x:Name="ScrollImageViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="20">
+                <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <LayoutTransformControl.LayoutTransform>
+                        <ScaleTransform x:Name="TransformImageScale" ScaleX="1.0" ScaleY="1.0"/>
+                    </LayoutTransformControl.LayoutTransform>
+                    <Border BorderBrush="#1e293b" BorderThickness="1" CornerRadius="6" BoxShadow="0 4 20 #000000">
+                        <Image x:Name="ImgOutput" Stretch="None"/>
+                    </Border>
+                </LayoutTransformControl>
+            </ScrollViewer>
+
+            <!-- Modo 2: Relatório Estruturado / HTML -->
+            <ScrollViewer x:Name="ScrollHtmlViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="24" IsVisible="False">
+                <Border Background="#0f172a" BorderBrush="#1e293b" BorderThickness="1" CornerRadius="8" Padding="20">
+                    <SelectableTextBlock x:Name="TxtHtmlContent"
+                                         FontSize="13" LineHeight="20"
+                                         Foreground="#e2e8f0"
+                                         TextWrapping="Wrap"/>
+                </Border>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

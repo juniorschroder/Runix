@@ -1222,6 +1222,33 @@ public partial class WorkspaceView : UserControl
         WorkspaceTabs.SelectedItem = tabItem;
     }
 
+    public void OpenPluginConsoleTab(string pluginName, System.Threading.CancellationTokenSource? cts = null)
+    {
+        var console = new Runix.Desktop.Views.Plugins.PluginConsoleTabControl();
+        console.SetPluginName(pluginName);
+        if (cts != null)
+        {
+            console.BindCancellation(cts);
+        }
+
+        var tabItem = CreateTabItem($"Console: {pluginName}", "💻", console);
+        tabItem.Tag = "plugin-console";
+        WorkspaceTabs.Items.Add(tabItem);
+        WorkspaceTabs.SelectedItem = tabItem;
+    }
+
+    public void OpenPluginVisualTab(Runix.Core.Models.Plugins.PluginOutputItem output)
+    {
+        var visual = new Runix.Desktop.Views.Plugins.PluginVisualTabControl();
+        visual.LoadOutput(output);
+
+        var title = output.Title ?? "Visualização";
+        var tabItem = CreateTabItem(title, "📊", visual);
+        tabItem.Tag = "plugin-visual";
+        WorkspaceTabs.Items.Add(tabItem);
+        WorkspaceTabs.SelectedItem = tabItem;
+    }
+
     public void OpenErdTab()
     {
         foreach (var item in WorkspaceTabs.Items)
@@ -1380,6 +1407,21 @@ public partial class WorkspaceView : UserControl
         queryControl.QuerySaved += async saved =>
         {
             await LoadSavedQueriesAsync();
+        };
+
+        queryControl.PluginExecutionCompleted += result =>
+        {
+            if (result.Success && result.Outputs.Count > 0)
+            {
+                foreach (var output in result.Outputs)
+                {
+                    if (output.Kind == Runix.Core.Models.Plugins.PluginOutputKind.ImageBase64 ||
+                        output.Kind == Runix.Core.Models.Plugins.PluginOutputKind.Html)
+                    {
+                        OpenPluginVisualTab(output);
+                    }
+                }
+            }
         };
 
         queryControl.SqlTextChanged += ScheduleSessionSave;
