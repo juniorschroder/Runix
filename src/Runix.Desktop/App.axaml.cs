@@ -15,6 +15,8 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Runix.Core.Models.DatabaseSidebarItem.UiDispatcher = action =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(action, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     public override void OnFrameworkInitializationCompleted()

@@ -21,6 +21,8 @@ public enum SidebarItemType
 
 public abstract class DatabaseSidebarItem : INotifyPropertyChanged
 {
+    public static Action<Action>? UiDispatcher { get; set; }
+
     private bool _isExpanded;
     private bool _isSelected;
 
@@ -70,7 +72,13 @@ public abstract class DatabaseSidebarItem : INotifyPropertyChanged
 
 public class SchemaOrGroupSidebarItem : DatabaseSidebarItem
 {
-    public int Count => Children.Count;
+    private readonly List<DatabaseSidebarItem> _allChildItems = new();
+    private bool _isPopulated;
+    private int _chunkIndex;
+    public const int InitialChunkSize = 35;
+    public const int SubsequentChunkSize = 40;
+
+    public int Count => _allChildItems.Count > 0 ? _allChildItems.Count : Children.Count;
     public string HeaderText => $"{DisplayName} ({Count})";
 
     public SchemaOrGroupSidebarItem(string title, string icon, SidebarItemType type = SidebarItemType.Group)
@@ -82,10 +90,109 @@ public class SchemaOrGroupSidebarItem : DatabaseSidebarItem
         IsExpanded = true;
     }
 
+    public void SetAllChildren(IEnumerable<DatabaseSidebarItem> items)
+    {
+        _allChildItems.Clear();
+        _allChildItems.AddRange(items);
+        _isPopulated = false;
+        _chunkIndex = 0;
+        Children.Clear();
+
+        NotifyCountChanged();
+
+        if (IsExpanded)
+        {
+            MaterializeChildrenProgressively();
+        }
+    }
+
+    public void MaterializeChildrenProgressively()
+    {
+        if (_isPopulated) return;
+
+        if (_allChildItems.Count == 0)
+        {
+            _isPopulated = true;
+            return;
+        }
+
+        if (_allChildItems.Count <= InitialChunkSize || UiDispatcher == null)
+        {
+            foreach (var item in _allChildItems)
+            {
+                Children.Add(item);
+            }
+            _isPopulated = true;
+            return;
+        }
+
+        // Add initial batch instantly for visible viewport
+        var firstBatch = _allChildItems.Take(InitialChunkSize).ToList();
+        foreach (var item in firstBatch)
+        {
+            Children.Add(item);
+        }
+        _chunkIndex = InitialChunkSize;
+
+        // Schedule remaining batches smoothly without freezing UI
+        ScheduleNextChunk();
+    }
+
+    private void ScheduleNextChunk()
+    {
+        if (_chunkIndex >= _allChildItems.Count)
+        {
+            _isPopulated = true;
+            return;
+        }
+
+        UiDispatcher?.Invoke(() =>
+        {
+            if (!_isPopulated && _chunkIndex < _allChildItems.Count)
+            {
+                var nextBatch = _allChildItems.Skip(_chunkIndex).Take(SubsequentChunkSize).ToList();
+                foreach (var item in nextBatch)
+                {
+                    Children.Add(item);
+                }
+                _chunkIndex += SubsequentChunkSize;
+
+                if (_chunkIndex < _allChildItems.Count)
+                {
+                    ScheduleNextChunk();
+                }
+                else
+                {
+                    _isPopulated = true;
+                }
+            }
+        });
+    }
+
+    protected override void OnExpandedChanged(bool isExpanded)
+    {
+        base.OnExpandedChanged(isExpanded);
+        if (isExpanded && !_isPopulated && _allChildItems.Count > 0)
+        {
+            MaterializeChildrenProgressively();
+        }
+    }
+
     public void NotifyCountChanged()
     {
         OnPropertyChanged(nameof(Count));
         OnPropertyChanged(nameof(HeaderText));
+    }
+}
+
+public class DatabaseSidebarLoadingItem : DatabaseSidebarItem
+{
+    public DatabaseSidebarLoadingItem(string message = "Carregando colunas...")
+    {
+        Name = message;
+        DisplayName = message;
+        Icon = "⏳";
+        ItemType = SidebarItemType.Column;
     }
 }
 

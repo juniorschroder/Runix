@@ -34,6 +34,7 @@ public partial class WorkspaceView : UserControl
     private List<QueryHistoryEntry> _allHistory = new();
     private HashSet<string> _favoriteTables = new(StringComparer.OrdinalIgnoreCase);
     private readonly ObservableCollection<DatabaseSidebarItem> _treeItems = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<ColumnInfo>> _columnsCache = new(StringComparer.OrdinalIgnoreCase);
     private SidebarMode _currentMode = SidebarMode.Tables;
     private bool _filterOnlyFavorites = false;
     private int _queryCounter = 1;
@@ -65,6 +66,7 @@ public partial class WorkspaceView : UserControl
 
         SetupHeader();
         SetupEvents();
+        TreeTables.ItemsSource = _treeItems;
         UpdateLanguageButton();
         UpdateResponsiveHeaderLayout();
 
@@ -521,6 +523,7 @@ public partial class WorkspaceView : UserControl
     {
         try
         {
+            _columnsCache.Clear();
             _favoriteTables = FavoriteTablesStorage.GetFavorites(GetDatabaseIdentifier());
 
             // 1. Instant progressive render: load tables first and display them immediately on sidebar
@@ -548,7 +551,7 @@ public partial class WorkspaceView : UserControl
             _allProgrammableObjects = await _programmabilityService.GetProgrammableObjectsAsync();
             await localStorageTask;
 
-            FilterTables();
+            UpdateProgrammabilityGroups();
             RebuildCommandPaletteCatalog();
         }
         catch (Exception ex)
@@ -610,52 +613,55 @@ public partial class WorkspaceView : UserControl
         if (favTables.Count > 0)
         {
             var favGroup = new SchemaOrGroupSidebarItem("Favoritas", "⭐");
-            foreach (var t in favTables)
+            var items = favTables.Select(t =>
             {
                 var item = new TableSidebarItem(t, isFavorite: true) { LoadColumnsHandler = LoadTableColumnsAsync };
                 if (!string.IsNullOrEmpty(filter)) item.IsExpanded = true;
-                favGroup.Children.Add(item);
-            }
-            favGroup.NotifyCountChanged();
+                item.Children.Add(new DatabaseSidebarLoadingItem());
+                return (DatabaseSidebarItem)item;
+            }).ToList();
+            favGroup.SetAllChildren(items);
             _treeItems.Add(favGroup);
         }
 
-        // 2. Group by Schema (PostgreSQL) or Tables vs Views
+        // 2. Group by Schema (PostgreSQL, SQL Server, Oracle) or Tables vs Views
         var distinctSchemas = matchingTables.Select(t => t.Schema).Where(s => !string.IsNullOrEmpty(s) && s != "main").Distinct().ToList();
 
         if (distinctSchemas.Count > 1)
         {
-            // Multi-schema (e.g. PostgreSQL)
+            // Multi-schema (e.g. PostgreSQL, SQL Server, Oracle)
             foreach (var schema in distinctSchemas.OrderBy(s => s))
             {
                 var schemaTables = matchingTables.Where(t => string.Equals(t.Schema, schema, StringComparison.OrdinalIgnoreCase)).ToList();
                 var schemaGroup = new SchemaOrGroupSidebarItem(schema, "📁");
-                foreach (var t in schemaTables)
+                var items = schemaTables.Select(t =>
                 {
                     var isFav = _favoriteTables.Contains(t.Name);
                     var item = new TableSidebarItem(t, isFavorite: isFav) { LoadColumnsHandler = LoadTableColumnsAsync };
                     if (!string.IsNullOrEmpty(filter)) item.IsExpanded = true;
-                    schemaGroup.Children.Add(item);
-                }
-                schemaGroup.NotifyCountChanged();
+                    item.Children.Add(new DatabaseSidebarLoadingItem());
+                    return (DatabaseSidebarItem)item;
+                }).ToList();
+                schemaGroup.SetAllChildren(items);
                 _treeItems.Add(schemaGroup);
             }
         }
         else
         {
-            // Single schema (SQLite or default PostgreSQL public)
+            // Single schema (SQLite, MySQL, or default PostgreSQL public)
             var normalTables = matchingTables.Where(t => !t.IsView).ToList();
             if (normalTables.Count > 0)
             {
                 var tablesGroup = new SchemaOrGroupSidebarItem("Tabelas", "📁");
-                foreach (var t in normalTables)
+                var items = normalTables.Select(t =>
                 {
                     var isFav = _favoriteTables.Contains(t.Name);
                     var item = new TableSidebarItem(t, isFavorite: isFav) { LoadColumnsHandler = LoadTableColumnsAsync };
                     if (!string.IsNullOrEmpty(filter)) item.IsExpanded = true;
-                    tablesGroup.Children.Add(item);
-                }
-                tablesGroup.NotifyCountChanged();
+                    item.Children.Add(new DatabaseSidebarLoadingItem());
+                    return (DatabaseSidebarItem)item;
+                }).ToList();
+                tablesGroup.SetAllChildren(items);
                 _treeItems.Add(tablesGroup);
             }
 
@@ -663,34 +669,47 @@ public partial class WorkspaceView : UserControl
             if (views.Count > 0)
             {
                 var viewsGroup = new SchemaOrGroupSidebarItem("Views", "👁️");
-                foreach (var v in views)
+                var items = views.Select(v =>
                 {
                     var isFav = _favoriteTables.Contains(v.Name);
                     var item = new TableSidebarItem(v, isFavorite: isFav) { LoadColumnsHandler = LoadTableColumnsAsync };
                     if (!string.IsNullOrEmpty(filter)) item.IsExpanded = true;
-                    viewsGroup.Children.Add(item);
-                }
-                viewsGroup.NotifyCountChanged();
+                    item.Children.Add(new DatabaseSidebarLoadingItem());
+                    return (DatabaseSidebarItem)item;
+                }).ToList();
+                viewsGroup.SetAllChildren(items);
                 _treeItems.Add(viewsGroup);
             }
         }
 
-        // 3. Programmable Object Groups (Triggers, Functions & Procedures, Indexes)
+        UpdateProgrammabilityGroups();
+        UpdateSidebarStats();
+    }
+
+    private void UpdateProgrammabilityGroups()
+    {
+        var filter = TxtTableFilter.Text?.Trim().ToLowerInvariant() ?? "";
         var matchingProg = string.IsNullOrEmpty(filter)
             ? _allProgrammableObjects
             : _allProgrammableObjects.Where(o =>
                 o.Name.ToLowerInvariant().Contains(filter) ||
                 (o.TargetTableName != null && o.TargetTableName.ToLowerInvariant().Contains(filter))).ToList();
 
+        // Safely remove existing programmability groups from tree items
+        var toRemove = _treeItems.Where(i => i is SchemaOrGroupSidebarItem grp && grp.ItemType == SidebarItemType.Group &&
+            (grp.Name is "Triggers" or "Functions & Procedures" or "Índices" or "Packages" or "Sequences")).ToList();
+
+        foreach (var oldGrp in toRemove)
+        {
+            _treeItems.Remove(oldGrp);
+        }
+
         var triggers = matchingProg.Where(o => o.ObjectType == DatabaseObjectType.Trigger).ToList();
         if (triggers.Count > 0)
         {
             var trgGroup = new SchemaOrGroupSidebarItem("Triggers", "⚡") { IsExpanded = !string.IsNullOrEmpty(filter) };
-            foreach (var trg in triggers)
-            {
-                trgGroup.Children.Add(new ProgrammabilitySidebarItem(trg));
-            }
-            trgGroup.NotifyCountChanged();
+            var items = triggers.Select(trg => (DatabaseSidebarItem)new ProgrammabilitySidebarItem(trg)).ToList();
+            trgGroup.SetAllChildren(items);
             _treeItems.Add(trgGroup);
         }
 
@@ -698,11 +717,8 @@ public partial class WorkspaceView : UserControl
         if (routines.Count > 0)
         {
             var fnGroup = new SchemaOrGroupSidebarItem("Functions & Procedures", "ƒ") { IsExpanded = !string.IsNullOrEmpty(filter) };
-            foreach (var fn in routines)
-            {
-                fnGroup.Children.Add(new ProgrammabilitySidebarItem(fn));
-            }
-            fnGroup.NotifyCountChanged();
+            var items = routines.Select(fn => (DatabaseSidebarItem)new ProgrammabilitySidebarItem(fn)).ToList();
+            fnGroup.SetAllChildren(items);
             _treeItems.Add(fnGroup);
         }
 
@@ -710,11 +726,8 @@ public partial class WorkspaceView : UserControl
         if (indexes.Count > 0)
         {
             var idxGroup = new SchemaOrGroupSidebarItem("Índices", "📇") { IsExpanded = !string.IsNullOrEmpty(filter) };
-            foreach (var idx in indexes)
-            {
-                idxGroup.Children.Add(new ProgrammabilitySidebarItem(idx));
-            }
-            idxGroup.NotifyCountChanged();
+            var items = indexes.Select(idx => (DatabaseSidebarItem)new ProgrammabilitySidebarItem(idx)).ToList();
+            idxGroup.SetAllChildren(items);
             _treeItems.Add(idxGroup);
         }
 
@@ -722,11 +735,8 @@ public partial class WorkspaceView : UserControl
         if (packages.Count > 0)
         {
             var pkgGroup = new SchemaOrGroupSidebarItem("Packages", "📦") { IsExpanded = !string.IsNullOrEmpty(filter) };
-            foreach (var pkg in packages)
-            {
-                pkgGroup.Children.Add(new ProgrammabilitySidebarItem(pkg));
-            }
-            pkgGroup.NotifyCountChanged();
+            var items = packages.Select(pkg => (DatabaseSidebarItem)new ProgrammabilitySidebarItem(pkg)).ToList();
+            pkgGroup.SetAllChildren(items);
             _treeItems.Add(pkgGroup);
         }
 
@@ -734,16 +744,10 @@ public partial class WorkspaceView : UserControl
         if (sequences.Count > 0)
         {
             var seqGroup = new SchemaOrGroupSidebarItem("Sequences", "🔢") { IsExpanded = !string.IsNullOrEmpty(filter) };
-            foreach (var seq in sequences)
-            {
-                seqGroup.Children.Add(new ProgrammabilitySidebarItem(seq));
-            }
-            seqGroup.NotifyCountChanged();
+            var items = sequences.Select(seq => (DatabaseSidebarItem)new ProgrammabilitySidebarItem(seq)).ToList();
+            seqGroup.SetAllChildren(items);
             _treeItems.Add(seqGroup);
         }
-
-        TreeTables.ItemsSource = null;
-        TreeTables.ItemsSource = _treeItems;
 
         UpdateSidebarStats();
     }
@@ -864,7 +868,17 @@ public partial class WorkspaceView : UserControl
         tableItem.IsLoadingColumns = true;
         try
         {
-            var cols = await _databaseService.GetTableColumnsAsync(tableItem.Table.Name);
+            var cacheKey = $"{tableItem.Table.Schema}.{tableItem.Table.Name}";
+            if (!_columnsCache.TryGetValue(cacheKey, out var cols))
+            {
+                var queryName = !string.IsNullOrEmpty(tableItem.Table.Schema) && tableItem.Table.Schema != "main"
+                    ? $"{tableItem.Table.Schema}.{tableItem.Table.Name}"
+                    : tableItem.Table.Name;
+
+                cols = await _databaseService.GetTableColumnsAsync(queryName);
+                _columnsCache[cacheKey] = cols;
+            }
+
             tableItem.Children.Clear();
             foreach (var col in cols)
             {
@@ -876,6 +890,7 @@ public partial class WorkspaceView : UserControl
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LoadTableColumnsAsync] Error: {ex.Message}");
+            tableItem.Children.Clear();
         }
         finally
         {

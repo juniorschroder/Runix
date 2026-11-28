@@ -9,9 +9,10 @@
              Background="#090d14">
 
     <UserControl.Styles>
-        <Style Selector="TreeViewItem">
+        <Style Selector="TreeViewItem" x:DataType="models:DatabaseSidebarItem">
             <Setter Property="MinHeight" Value="24"/>
             <Setter Property="Padding" Value="0"/>
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
         </Style>
         <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
             <Setter Property="CornerRadius" Value="4"/>
@@ -325,7 +326,7 @@
                         </TreeView.ContextMenu>
                         <TreeView.DataTemplates>
                             <!-- Group Template (Favoritas, Tabelas, Views, Schemas) -->
-                            <TreeDataTemplate DataType="models:SchemaOrGroupSidebarItem" ItemsSource="{Binding Children}">
+                            <TreeDataTemplate DataType="models:SchemaOrGroupSidebarItem" ItemsSource="{Binding Children}" x:DataType="models:SchemaOrGroupSidebarItem">
                                 <Border Padding="4,3" CornerRadius="4" Margin="0,1,18,0" Background="#0b111a">
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -336,7 +337,7 @@
                             </TreeDataTemplate>
 
                             <!-- Table / View Template -->
-                            <TreeDataTemplate DataType="models:TableSidebarItem" ItemsSource="{Binding Children}">
+                            <TreeDataTemplate DataType="models:TableSidebarItem" ItemsSource="{Binding Children}" x:DataType="models:TableSidebarItem">
                                 <Border Padding="3,2" CornerRadius="4" Margin="0,1" Background="Transparent">
                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                         <!-- Table Icon -->
@@ -368,8 +369,18 @@
                                 </Border>
                             </TreeDataTemplate>
 
+                            <!-- Loading Placeholder Template -->
+                            <DataTemplate DataType="models:DatabaseSidebarLoadingItem" x:DataType="models:DatabaseSidebarLoadingItem">
+                                <Border Padding="6,2" Margin="4,0,18,0" Background="Transparent">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Icon}" FontSize="11" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="11" Foreground="#64748b" FontStyle="Italic" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+
                             <!-- Column Template (Leaf Node) -->
-                            <DataTemplate DataType="models:ColumnSidebarItem">
+                            <DataTemplate DataType="models:ColumnSidebarItem" x:DataType="models:ColumnSidebarItem">
                                 <Border Padding="6,2" Margin="2,0,18,0" Background="Transparent">
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <!-- Key Badge: 🔑, 🔗, • -->
@@ -391,7 +402,7 @@
                             </DataTemplate>
 
                             <!-- Programmable Object Template (Trigger, Function, Procedure, Index) -->
-                            <DataTemplate DataType="models:ProgrammabilitySidebarItem">
+                            <DataTemplate DataType="models:ProgrammabilitySidebarItem" x:DataType="models:ProgrammabilitySidebarItem">
                                 <Border Padding="3,2" CornerRadius="4" Margin="0,1" Background="Transparent">
                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                         <Border Grid.Column="0" CornerRadius="3" Padding="3,1" Margin="0,0,6,0" Background="#141d2b" VerticalAlignment="Center">

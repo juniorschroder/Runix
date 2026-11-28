@@ -86,4 +86,69 @@ public class SidebarTreeModelsTests
         var regular = new ColumnSidebarItem(new ColumnInfo { Name = "name", DataType = "TEXT" });
         Assert.Equal("•", regular.KeyBadge);
     }
+
+    [Fact]
+    public void SchemaOrGroupSidebarItem_SetAllChildren_PopulatesCountAndMaterializes()
+    {
+        var group = new SchemaOrGroupSidebarItem("public", "📁") { IsExpanded = true };
+        var tables = new List<DatabaseSidebarItem>();
+        for (int i = 0; i < 50; i++)
+        {
+            tables.Add(new TableSidebarItem(new TableInfo { Name = $"table_{i}" }));
+        }
+
+        group.SetAllChildren(tables);
+
+        Assert.Equal(50, group.Count);
+        Assert.Equal("public (50)", group.HeaderText);
+        // Without UiDispatcher registered, it populates all children directly in tests
+        Assert.Equal(50, group.Children.Count);
+    }
+
+    [Fact]
+    public void SchemaOrGroupSidebarItem_WithUiDispatcher_ProgressivelyChunks()
+    {
+        var executedActions = new List<System.Action>();
+        DatabaseSidebarItem.UiDispatcher = act => executedActions.Add(act);
+
+        try
+        {
+            var group = new SchemaOrGroupSidebarItem("public", "📁") { IsExpanded = true };
+            var tables = new List<DatabaseSidebarItem>();
+            for (int i = 0; i < 80; i++)
+            {
+                tables.Add(new TableSidebarItem(new TableInfo { Name = $"table_{i}" }));
+            }
+
+            group.SetAllChildren(tables);
+
+            Assert.Equal(80, group.Count);
+            // Initial chunk size is 35
+            Assert.Equal(SchemaOrGroupSidebarItem.InitialChunkSize, group.Children.Count);
+            Assert.NotEmpty(executedActions);
+
+            // Execute scheduled next chunk
+            while (executedActions.Count > 0)
+            {
+                var action = executedActions[0];
+                executedActions.RemoveAt(0);
+                action();
+            }
+
+            Assert.Equal(80, group.Children.Count);
+        }
+        finally
+        {
+            DatabaseSidebarItem.UiDispatcher = null;
+        }
+    }
+
+    [Fact]
+    public void DatabaseSidebarLoadingItem_Initializes_Correctly()
+    {
+        var loading = new DatabaseSidebarLoadingItem();
+        Assert.Equal("⏳", loading.Icon);
+        Assert.Equal("Carregando colunas...", loading.DisplayName);
+        Assert.Equal(SidebarItemType.Column, loading.ItemType);
+    }
 }
