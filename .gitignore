@@ -4,6 +4,7 @@
 .claude/
 .cursor/
 .gemini/
+skills/
 
 # IDEs & Editors (JetBrains Rider, Visual Studio, VS Code)
 .idea/
